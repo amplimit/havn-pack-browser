@@ -181,8 +181,8 @@ verify() {
 
 Done. To enable browser for an agent:
 
-  mkdir -p /var/lib/lanting/agents/<agent-id>/workspace/skills/browser
-  cp $(pwd)/SKILL.md /var/lib/lanting/agents/<agent-id>/workspace/skills/browser/SKILL.md
+  mkdir -p ~/.local/share/lanting/agents/<agent-id>/workspace/skills/browser
+  cp $(pwd)/SKILL.md ~/.local/share/lanting/agents/<agent-id>/workspace/skills/browser/SKILL.md
   lanting agent stop <agent-id> && lanting agent start <agent-id>
 
 Add $PREFIX/playwright-cli to PATH (or symlink the launcher into /usr/local/bin):

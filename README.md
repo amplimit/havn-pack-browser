@@ -1,13 +1,13 @@
 # Lanting Pack Browser
 
-Lanting was called Havn up to its release 0.3.8, and this repository was `havn-pack-browser`. This release works with Lanting 0.4.0 and later; the versions this README names before 0.4.0 are Havn's.
+Lanting was called Havn up to its release 0.3.8, and this repository was `havn-pack-browser`. This version works with Lanting 0.4.0 and later; the gateway versions this README names before 0.4.0 are Havn's.
 
-Browser-automation capability pack for [lanting](https://github.com/amplimit/lanting) agents — adds the
+Browser-automation capability pack for [Lanting](https://github.com/amplimit/lanting) agents — adds the
 ability to drive Chromium against SPAs, logged-in pages, and any JS-rendered
 content that `web_fetch` can't see.
 
-This is a **pack**, not a feature: lanting ships zero skills (spec §1.5 / §11),
-and capabilities like browser automation that don't fit lanting's
+This is a **pack**, not a feature: Lanting ships zero skills (spec §1.5 / §11),
+and capabilities like browser automation that don't fit Lanting's
 infrastructure-only mandate live in their own repos. Install with two
 commands; uninstall by deleting one directory.
 
@@ -39,7 +39,7 @@ themselves recommend the CLI path in the playwright-cli README.
 ## Prereqs
 
 - Linux host (Debian/Ubuntu tested; setup.sh has notes for adapting other distros).
-- A lanting agent whose policy allows `can_use_shell: true` (default).
+- A Lanting agent whose policy allows `can_use_shell: true` (default).
 - ≥ 1 GB free disk for the Chromium download.
 
 ## Install
@@ -52,13 +52,13 @@ cd /tmp/lanting-pack-browser
 sudo ./setup.sh                    # installs to /opt/lanting/, idempotent
 ```
 
-### 2. Wire the install into lanting config
+### 2. Wire the install into Lanting config
 
 `setup.sh` only places binaries on the host. To make Chromium actually
 work *inside* an agent's namespace you need to declare three things in
-your lanting gateway config (`$LANTING_CONFIG`, else `~/.config/lanting/config.toml`
+your Lanting gateway config (`$LANTING_CONFIG`, else `~/.config/lanting/config.toml`
 of the user the gateway runs as: `/root/.config/lanting/config.toml` under
-lanting's systemd unit). lanting provides each
+Lanting's systemd unit). Lanting provides each
 of these as a generic primitive — the gateway never knows it's the
 browser pack that needs them.
 
@@ -99,7 +99,7 @@ size_mb = 1024
 allow_extra = ["pivot_root", "userfaultfd", "user_namespaces"]
 ```
 
-On lanting 0.1.6 and earlier leave out `user_namespaces`: those versions do
+On Lanting 0.1.6 and earlier leave out `user_namespaces`: those versions do
 not know the name, and an agent whose list has a name its runtime does not
 know gets the full blocklist, so the browser would not start.
 
@@ -124,7 +124,7 @@ created, which is `allowlist` (allowed domains, through the proxy)
 unless the operator sets `off` or `all`. Through the proxy, a domain on
 neither list waits for the owner's answer in the dashboard chat, and
 tools reach the proxy through `HTTP_PROXY`/`HTTPS_PROXY`; a tool that
-does not use those variables has no network there (see the lanting
+does not use those variables has no network there (see the Lanting
 README's Security Model). In multi-user mode the owner's role must
 allow egress (`permissions.can_access_network` and
 `network_policy.egress_allowed`). A change applies on the agent's next
@@ -157,7 +157,7 @@ The memory limit is `resource_limits.memory_mb` in the agent's policy
 
 Agent workspaces are under the gateway's `workspace_root`, by default
 `~/.local/share/lanting/agents` of the user the gateway runs as
-(`/root/.local/share/lanting/agents` under lanting's systemd unit). Only root
+(`/root/.local/share/lanting/agents` under Lanting's systemd unit). Only root
 can enter an agent's directory, and the workspace belongs to the
 agent's own uid, so copy as root and hand the skill to that owner:
 
@@ -183,7 +183,7 @@ a real browser.
 
 Chromium's sandbox does `unshare(CLONE_NEWUSER)` from inside the agent's
 own user namespace. Some hardened kernel configs reject nesting; if
-yours does, the seccomp / tmpfs config above won't help. lanting includes
+yours does, the seccomp / tmpfs config above won't help. Lanting includes
 a precheck that runs at the end of `lanting setup` and as part of `lanting
 doctor`:
 
@@ -195,7 +195,7 @@ lanting doctor   # alongside the rest of the host checks
 
 A green `nested user-namespace clone works` line means you're fine.
 A warn line means: either fix the kernel sysctl mentioned in the
-remediation, or skip this pack on this host. lanting does NOT support
+remediation, or skip this pack on this host. Lanting does NOT support
 running the browser pack with `--no-sandbox` as a fallback.
 
 ## Verify
@@ -231,25 +231,25 @@ README.md           you're reading it
 LICENSE             Apache-2.0
 ```
 
-## How this works under lanting
+## How this works under Lanting
 
 lanting-core ships **no** browser-aware code. Three generic primitives
 in lanting-core are what make this pack work; the gateway / spawner /
 runtime apply them mechanically without knowing they're for a browser.
 
-| lanting primitive | What this pack uses it for |
+| Lanting primitive | What this pack uses it for |
 |----------------|----------------------------|
-| `[[extra_mounts]]` (lanting spec §4.1) | Bind-mounts `/opt/lanting/{chromium,node,playwright-cli}` into the agent namespace so the LLM's `shell` calls find the binaries. |
-| `[[tmpfs_mounts]]` (lanting spec §16.2) | Mounts a 1 GiB tmpfs at `/dev/shm` so Chromium's renderer-process IPC works on non-trivial pages. |
-| `[seccomp.allow_extra]` (lanting spec §16.2) | Relaxes the runtime's syscall blocklist for `pivot_root` + `userfaultfd` — the two syscalls Chromium's user-namespace sandbox needs — and, from lanting 0.1.7, `user_namespaces`, which lets the agent create the user namespace itself. lanting restricts the operator's relaxation menu to a curated list (`OPERATOR_RELAXABLE_SYSCALLS` in `lanting-runtime/src/seccomp.rs`); even a hostile pack documentation cannot get an operator to relax `mount` / `ptrace` / `bpf`. |
+| `[[extra_mounts]]` (Lanting spec §4.1) | Bind-mounts `/opt/lanting/{chromium,node,playwright-cli}` into the agent namespace so the LLM's `shell` calls find the binaries. |
+| `[[tmpfs_mounts]]` (Lanting spec §16.2) | Mounts a 1 GiB tmpfs at `/dev/shm` so Chromium's renderer-process IPC works on non-trivial pages. |
+| `[seccomp.allow_extra]` (Lanting spec §16.2) | Relaxes the runtime's syscall blocklist for `pivot_root` + `userfaultfd` — the two syscalls Chromium's user-namespace sandbox needs — and, from Lanting 0.1.7, `user_namespaces`, which lets the agent create the user namespace itself. Lanting restricts the operator's relaxation menu to a curated list (`OPERATOR_RELAXABLE_SYSCALLS` in `lanting-runtime/src/seccomp.rs`); even a hostile pack documentation cannot get an operator to relax `mount` / `ptrace` / `bpf`. |
 
 There is no `can_run_browser` policy bit. There is no per-pack code in
-lanting-core. Add a different pack later — same mechanism, no lanting change.
+lanting-core. Add a different pack later — same mechanism, no Lanting change.
 
 ## Security notes
 
 `playwright-cli` runs Chromium with its own internal sandbox enabled by
-default. The lanting agent it's launched from is already inside a namespace +
+default. The Lanting agent it's launched from is already inside a namespace +
 Landlock + seccomp + cgroup envelope (spec §4.1). The composition is fine for
 trusted-tenant workloads (the agent's own user driving their own browser);
 it is **not** sufficient for adversarial multi-tenant where you'd want the
