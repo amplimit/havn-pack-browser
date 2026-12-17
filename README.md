@@ -1,11 +1,13 @@
-# Havn Pack Browser
+# Lanting Pack Browser
 
-Browser-automation capability pack for [havn](https://github.com/amplimit/havn) agents — adds the
+Lanting was called Havn up to its release 0.3.8, and this repository was `havn-pack-browser`. This release works with Lanting 0.4.0 and later; the versions this README names before 0.4.0 are Havn's.
+
+Browser-automation capability pack for [lanting](https://github.com/amplimit/lanting) agents — adds the
 ability to drive Chromium against SPAs, logged-in pages, and any JS-rendered
 content that `web_fetch` can't see.
 
-This is a **pack**, not a feature: havn ships zero skills (spec §1.5 / §11),
-and capabilities like browser automation that don't fit havn's
+This is a **pack**, not a feature: lanting ships zero skills (spec §1.5 / §11),
+and capabilities like browser automation that don't fit lanting's
 infrastructure-only mandate live in their own repos. Install with two
 commands; uninstall by deleting one directory.
 
@@ -15,9 +17,9 @@ commands; uninstall by deleting one directory.
   Microsoft's [`@playwright/cli`](https://github.com/microsoft/playwright-cli)
   via the `shell` tool the agent already has.
 - ✅ A **setup script** that installs Chromium + Node + `playwright-cli` into
-  `/opt/havn/` once on the host. All agents on the host share that one
+  `/opt/lanting/` once on the host. All agents on the host share that one
   install — no per-agent download, no 150 MB-per-agent disk waste.
-- ❌ **Not** a havn-core change. Nothing in `crates/` of the main repo is
+- ❌ **Not** a lanting-core change. Nothing in `crates/` of the main repo is
   patched. Browser-aware policy flags / Landlock browser profile / cgroup
   bumps are deferred until a concrete user asks for the easy-button
   experience (see "Future" below).
@@ -37,7 +39,7 @@ themselves recommend the CLI path in the playwright-cli README.
 ## Prereqs
 
 - Linux host (Debian/Ubuntu tested; setup.sh has notes for adapting other distros).
-- A havn agent whose policy allows `can_use_shell: true` (default).
+- A lanting agent whose policy allows `can_use_shell: true` (default).
 - ≥ 1 GB free disk for the Chromium download.
 
 ## Install
@@ -45,18 +47,18 @@ themselves recommend the CLI path in the playwright-cli README.
 ### 1. Run the host installer
 
 ```bash
-git clone https://github.com/amplimit/havn-pack-browser /tmp/havn-pack-browser
-cd /tmp/havn-pack-browser
-sudo ./setup.sh                    # installs to /opt/havn/, idempotent
+git clone https://github.com/amplimit/lanting-pack-browser /tmp/lanting-pack-browser
+cd /tmp/lanting-pack-browser
+sudo ./setup.sh                    # installs to /opt/lanting/, idempotent
 ```
 
-### 2. Wire the install into havn config
+### 2. Wire the install into lanting config
 
 `setup.sh` only places binaries on the host. To make Chromium actually
 work *inside* an agent's namespace you need to declare three things in
-your havn gateway config (`$HAVN_CONFIG`, else `~/.config/havn/config.toml`
-of the user the gateway runs as: `/root/.config/havn/config.toml` under
-havn's systemd unit). havn provides each
+your lanting gateway config (`$LANTING_CONFIG`, else `~/.config/lanting/config.toml`
+of the user the gateway runs as: `/root/.config/lanting/config.toml` under
+lanting's systemd unit). lanting provides each
 of these as a generic primitive — the gateway never knows it's the
 browser pack that needs them.
 
@@ -67,37 +69,37 @@ Append this block to your config and restart the gateway:
 # Mirror-bound at the same absolute path on the host and inside the
 # agent namespace.
 [[extra_mounts]]
-path = "/opt/havn/chromium"
+path = "/opt/lanting/chromium"
 mode = "ro"
 
 [[extra_mounts]]
-path = "/opt/havn/node"
+path = "/opt/lanting/node"
 mode = "ro"
 
 [[extra_mounts]]
-path = "/opt/havn/playwright-cli"
+path = "/opt/lanting/playwright-cli"
 mode = "ro"
 
 # Chromium uses POSIX shared memory for renderer-process IPC. The
 # default agent namespace has no /dev/shm, and Chromium crashes on
-# any non-trivial page without it. 1 GiB matches what havn spec §16
+# any non-trivial page without it. 1 GiB matches what lanting spec §16
 # documents for browser workloads.
 [[tmpfs_mounts]]
 path = "/dev/shm"
 size_mb = 1024
 
 # Chromium's user-namespace sandbox needs `pivot_root` and
-# `userfaultfd`, both of which are in havn's default seccomp blocklist,
-# and, from havn 0.1.7, `user_namespaces`, which lets agents create user
+# `userfaultfd`, both of which are in lanting's default seccomp blocklist,
+# and, from lanting 0.1.7, `user_namespaces`, which lets agents create user
 # namespaces at all. Without them Chromium cannot start its sandbox, and
-# running it with --no-sandbox would void havn's per-agent isolation
-# guarantee. havn refuses to relax other names from the blocklist
+# running it with --no-sandbox would void lanting's per-agent isolation
+# guarantee. lanting refuses to relax other names from the blocklist
 # (mount, ptrace, bpf, etc.), so this list is bounded.
 [seccomp]
 allow_extra = ["pivot_root", "userfaultfd", "user_namespaces"]
 ```
 
-On havn 0.1.6 and earlier leave out `user_namespaces`: those versions do
+On lanting 0.1.6 and earlier leave out `user_namespaces`: those versions do
 not know the name, and an agent whose list has a name its runtime does not
 know gets the full blocklist, so the browser would not start.
 
@@ -122,7 +124,7 @@ created, which is `allowlist` (allowed domains, through the proxy)
 unless the operator sets `off` or `all`. Through the proxy, a domain on
 neither list waits for the owner's answer in the dashboard chat, and
 tools reach the proxy through `HTTP_PROXY`/`HTTPS_PROXY`; a tool that
-does not use those variables has no network there (see the havn
+does not use those variables has no network there (see the lanting
 README's Security Model). In multi-user mode the owner's role must
 allow egress (`permissions.can_access_network` and
 `network_policy.egress_allowed`). A change applies on the agent's next
@@ -132,15 +134,15 @@ The memory limit is `resource_limits.memory_mb` in the agent's policy
 (512 by default). 1024 is the minimum; 1536–2048 is comfortable. Below
 ~1024 the agent is OOM-killed on the first big page load.
 
-- **Team roles** (multi-user): `havn role set-policy <role-id>
+- **Team roles** (multi-user): `lanting role set-policy <role-id>
   <policy-file>` replaces a team role's whole policy with a JSON file,
   and keys the file leaves out take their defaults. Start from the
-  current one, which `havn role show <role-id>` prints after
+  current one, which `lanting role show <role-id>` prints after
   `policy:`, save it to a file, set `"memory_mb": 1536` under
   `resource_limits`, then:
 
   ```bash
-  havn role set-policy <role-id> ./role.json
+  lanting role set-policy <role-id> ./role.json
   ```
 
   Team admins can make the same edit on the dashboard's team roles page.
@@ -154,14 +156,14 @@ The memory limit is `resource_limits.memory_mb` in the agent's policy
 ### 3. Drop the skill into agents that should use the browser
 
 Agent workspaces are under the gateway's `workspace_root`, by default
-`~/.local/share/havn/agents` of the user the gateway runs as
-(`/root/.local/share/havn/agents` under havn's systemd unit). Only root
+`~/.local/share/lanting/agents` of the user the gateway runs as
+(`/root/.local/share/lanting/agents` under lanting's systemd unit). Only root
 can enter an agent's directory, and the workspace belongs to the
 agent's own uid, so copy as root and hand the skill to that owner:
 
 ```bash
 # replace <agent-id> with the UUID of the agent you want to enable browser for
-WS=/root/.local/share/havn/agents/<agent-id>/workspace
+WS=/root/.local/share/lanting/agents/<agent-id>/workspace
 mkdir -p "$WS/skills/browser"
 cp SKILL.md "$WS/skills/browser/SKILL.md"
 chown -R --reference="$WS" "$WS/skills/browser"
@@ -170,7 +172,7 @@ chown -R --reference="$WS" "$WS/skills/browser"
 Restart the agent so the runtime indexes the new skill:
 
 ```bash
-havn agent stop <agent-id> && havn agent start <agent-id>
+lanting agent stop <agent-id> && lanting agent start <agent-id>
 ```
 
 The agent's LLM will now see the `browser` skill in its retrieval set
@@ -181,19 +183,19 @@ a real browser.
 
 Chromium's sandbox does `unshare(CLONE_NEWUSER)` from inside the agent's
 own user namespace. Some hardened kernel configs reject nesting; if
-yours does, the seccomp / tmpfs config above won't help. havn includes
-a precheck that runs at the end of `havn setup` and as part of `havn
+yours does, the seccomp / tmpfs config above won't help. lanting includes
+a precheck that runs at the end of `lanting setup` and as part of `lanting
 doctor`:
 
 ```bash
-havn setup    # prints the kernel capability report at the end
+lanting setup    # prints the kernel capability report at the end
 # or
-havn doctor   # alongside the rest of the host checks
+lanting doctor   # alongside the rest of the host checks
 ```
 
 A green `nested user-namespace clone works` line means you're fine.
 A warn line means: either fix the kernel sysctl mentioned in the
-remediation, or skip this pack on this host. havn does NOT support
+remediation, or skip this pack on this host. lanting does NOT support
 running the browser pack with `--no-sandbox` as a fallback.
 
 ## Verify
@@ -209,12 +211,12 @@ If the agent says it can't use a browser, check:
 
 1. The skill file exists at the right path (`workspace/skills/browser/SKILL.md`).
 2. The agent's policy has `can_use_shell: true`.
-3. `which playwright-cli` returns `/opt/havn/playwright-cli` from a host shell.
+3. `which playwright-cli` returns `/opt/lanting/playwright-cli` from a host shell.
 
 ## Uninstall
 
 ```bash
-sudo rm -rf /opt/havn/chromium /opt/havn/node /opt/havn/playwright-cli
+sudo rm -rf /opt/lanting/chromium /opt/lanting/node /opt/lanting/playwright-cli
 # and remove the SKILL.md from any agent workspaces you copied it into
 ```
 
@@ -229,25 +231,25 @@ README.md           you're reading it
 LICENSE             Apache-2.0
 ```
 
-## How this works under havn
+## How this works under lanting
 
-havn-core ships **no** browser-aware code. Three generic primitives
-in havn-core are what make this pack work; the gateway / spawner /
+lanting-core ships **no** browser-aware code. Three generic primitives
+in lanting-core are what make this pack work; the gateway / spawner /
 runtime apply them mechanically without knowing they're for a browser.
 
-| havn primitive | What this pack uses it for |
+| lanting primitive | What this pack uses it for |
 |----------------|----------------------------|
-| `[[extra_mounts]]` (havn spec §4.1) | Bind-mounts `/opt/havn/{chromium,node,playwright-cli}` into the agent namespace so the LLM's `shell` calls find the binaries. |
-| `[[tmpfs_mounts]]` (havn spec §16.2) | Mounts a 1 GiB tmpfs at `/dev/shm` so Chromium's renderer-process IPC works on non-trivial pages. |
-| `[seccomp.allow_extra]` (havn spec §16.2) | Relaxes the runtime's syscall blocklist for `pivot_root` + `userfaultfd` — the two syscalls Chromium's user-namespace sandbox needs — and, from havn 0.1.7, `user_namespaces`, which lets the agent create the user namespace itself. havn restricts the operator's relaxation menu to a curated list (`OPERATOR_RELAXABLE_SYSCALLS` in `havn-runtime/src/seccomp.rs`); even a hostile pack documentation cannot get an operator to relax `mount` / `ptrace` / `bpf`. |
+| `[[extra_mounts]]` (lanting spec §4.1) | Bind-mounts `/opt/lanting/{chromium,node,playwright-cli}` into the agent namespace so the LLM's `shell` calls find the binaries. |
+| `[[tmpfs_mounts]]` (lanting spec §16.2) | Mounts a 1 GiB tmpfs at `/dev/shm` so Chromium's renderer-process IPC works on non-trivial pages. |
+| `[seccomp.allow_extra]` (lanting spec §16.2) | Relaxes the runtime's syscall blocklist for `pivot_root` + `userfaultfd` — the two syscalls Chromium's user-namespace sandbox needs — and, from lanting 0.1.7, `user_namespaces`, which lets the agent create the user namespace itself. lanting restricts the operator's relaxation menu to a curated list (`OPERATOR_RELAXABLE_SYSCALLS` in `lanting-runtime/src/seccomp.rs`); even a hostile pack documentation cannot get an operator to relax `mount` / `ptrace` / `bpf`. |
 
 There is no `can_run_browser` policy bit. There is no per-pack code in
-havn-core. Add a different pack later — same mechanism, no havn change.
+lanting-core. Add a different pack later — same mechanism, no lanting change.
 
 ## Security notes
 
 `playwright-cli` runs Chromium with its own internal sandbox enabled by
-default. The havn agent it's launched from is already inside a namespace +
+default. The lanting agent it's launched from is already inside a namespace +
 Landlock + seccomp + cgroup envelope (spec §4.1). The composition is fine for
 trusted-tenant workloads (the agent's own user driving their own browser);
 it is **not** sufficient for adversarial multi-tenant where you'd want the
