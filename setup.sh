@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# havn-pack-browser — host installer
+# lanting-pack-browser — host installer
 #
-# Installs Chromium + Node.js + @playwright/cli into /opt/havn/ once on the
-# host. All havn agents on the host share the install — no per-agent
+# Installs Chromium + Node.js + @playwright/cli into /opt/lanting/ once on the
+# host. All lanting agents on the host share the install — no per-agent
 # download. Idempotent: re-running upgrades in place.
 #
 # Tested on Debian 12 / Ubuntu 24.04. Other distros: read the comments in
@@ -11,16 +11,16 @@
 
 set -euo pipefail
 
-PREFIX="${HAVN_PACK_PREFIX:-/opt/havn}"
-NODE_VERSION="${HAVN_NODE_VERSION:-22}"   # LTS-current
-PLAYWRIGHT_CLI_VERSION="${HAVN_PLAYWRIGHT_CLI_VERSION:-latest}"
+PREFIX="${LANTING_PACK_PREFIX:-/opt/lanting}"
+NODE_VERSION="${LANTING_NODE_VERSION:-22}"   # LTS-current
+PLAYWRIGHT_CLI_VERSION="${LANTING_PLAYWRIGHT_CLI_VERSION:-latest}"
 
 log() { printf '\033[1;36m[pack]\033[0m %s\n' "$*"; }
 err() { printf '\033[1;31m[pack]\033[0m %s\n' "$*" >&2; }
 
 require_root() {
     if [ "$(id -u)" -ne 0 ]; then
-        err "this script writes under $PREFIX — re-run with sudo, or set HAVN_PACK_PREFIX to a writable path"
+        err "this script writes under $PREFIX — re-run with sudo, or set LANTING_PACK_PREFIX to a writable path"
         exit 1
     fi
 }
@@ -64,11 +64,11 @@ install_chromium() {
             pacman -S --noconfirm --needed chromium
             ;;
         brew)
-            err "brew detected — macOS isn't a tested target. Install Chromium yourself, then re-run with HAVN_PACK_SKIP_CHROMIUM=1"
+            err "brew detected — macOS isn't a tested target. Install Chromium yourself, then re-run with LANTING_PACK_SKIP_CHROMIUM=1"
             exit 2
             ;;
         *)
-            err "unknown package manager. Install Chromium manually, then re-run with HAVN_PACK_SKIP_CHROMIUM=1"
+            err "unknown package manager. Install Chromium manually, then re-run with LANTING_PACK_SKIP_CHROMIUM=1"
             exit 2
             ;;
     esac
@@ -103,7 +103,7 @@ install_node() {
         log "node not on PATH; installing in $PREFIX/node"
     fi
 
-    # Tarball install — keeps havn-pack-browser self-contained, no nodesource repo gunk.
+    # Tarball install — keeps lanting-pack-browser self-contained, no nodesource repo gunk.
     local arch tarball url tmp
     arch="$(uname -m)"
     case "$arch" in
@@ -116,7 +116,7 @@ install_node() {
     url="https://nodejs.org/dist/latest-v${NODE_VERSION}.x/$(curl -fsSL "https://nodejs.org/dist/latest-v${NODE_VERSION}.x/" \
         | grep -oE "node-v[0-9.]+-linux-${arch}.tar.xz" | head -1)"
     if [ -z "${url%*/}" ]; then
-        err "couldn't resolve Node tarball URL — check your network or set HAVN_NODE_VERSION"
+        err "couldn't resolve Node tarball URL — check your network or set LANTING_NODE_VERSION"
         exit 4
     fi
     tmp="$(mktemp -d)"
@@ -135,7 +135,7 @@ install_playwright_cli() {
     cd "$PREFIX/playwright-cli"
     cat > package.json <<JSON
 {
-  "name": "havn-pack-browser-runtime",
+  "name": "lanting-pack-browser-runtime",
   "private": true,
   "dependencies": {
     "@playwright/cli": "$PLAYWRIGHT_CLI_VERSION"
@@ -181,9 +181,9 @@ verify() {
 
 Done. To enable browser for an agent:
 
-  mkdir -p /var/lib/havn/agents/<agent-id>/workspace/skills/browser
-  cp $(pwd)/SKILL.md /var/lib/havn/agents/<agent-id>/workspace/skills/browser/SKILL.md
-  havn agent stop <agent-id> && havn agent start <agent-id>
+  mkdir -p ~/.local/share/lanting/agents/<agent-id>/workspace/skills/browser
+  cp $(pwd)/SKILL.md ~/.local/share/lanting/agents/<agent-id>/workspace/skills/browser/SKILL.md
+  lanting agent stop <agent-id> && lanting agent start <agent-id>
 
 Add $PREFIX/playwright-cli to PATH (or symlink the launcher into /usr/local/bin):
 
@@ -197,7 +197,7 @@ NEXT
 
 main() {
     require_root
-    log "havn-pack-browser setup → $PREFIX"
+    log "lanting-pack-browser setup → $PREFIX"
     install_node
     # @playwright/cli's `install-browser chromium` step (run inside
     # install_playwright_cli) downloads Playwright's vendored

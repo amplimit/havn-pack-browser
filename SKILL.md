@@ -2,25 +2,25 @@
 name: browser
 description: Drive a real Chromium browser via Microsoft's playwright-cli. Use when web_fetch can't see the page (SPA, login required, JS-rendered content, click/fill/scroll needed). Otherwise prefer web_fetch.
 metadata:
-  havn:
+  lanting:
     source: pack
-    pack: havn-pack-browser
+    pack: lanting-pack-browser
     pack_version: "0.1.0"
   requires:
     bins: [playwright-cli]
-    install: "see https://github.com/amplimit/havn-pack-browser"
+    install: "see https://github.com/amplimit/lanting-pack-browser"
 ---
 
-# Browser automation (havn-pack-browser)
+# Browser automation (lanting-pack-browser)
 
 You can drive a real Chromium browser by calling the `playwright-cli` binary
 through your `shell` tool. This skill covers **when to reach for the
-browser** and **havn-specific hygiene**. The full command surface is
+browser** and **lanting-specific hygiene**. The full command surface is
 maintained by Microsoft and lives bundled with the binary — read it on
 demand:
 
 ```bash
-file_read /opt/havn/playwright-cli/node_modules/playwright-core/lib/tools/cli-client/skill/SKILL.md
+file_read /opt/lanting/playwright-cli/node_modules/playwright-core/lib/tools/cli-client/skill/SKILL.md
 ```
 
 Reading it once at the start of a browser-heavy task is cheaper than guessing
@@ -80,7 +80,7 @@ cookies, evaluating JS expressions, recording video, etc. — `file_read` the
 canonical SKILL.md (path above). It's ~400 lines of accurate, vendor-
 maintained command docs.
 
-## havn-specific hygiene
+## lanting-specific hygiene
 
 - **Workspace is the right place to write.** `playwright-cli` lets you
   pick where snapshots / screenshots / PDFs / state.json land — keep them
@@ -94,7 +94,7 @@ maintained command docs.
 - **Close when done.** `playwright-cli close` ends the browser session.
   Leaving sessions open doesn't break anything — they share the agent's
   cgroup memory cap — but a hung browser eating ~300 MB is noisy and
-  visible in `havn status`.
+  visible in `lanting status`.
 - **Don't loop forever.** If a page is hostile / flaky after 2-3
   attempts, stop. Take a `screenshot --full-page`, share it with the
   user, and decide together. Your iteration cap will end the loop with
@@ -108,8 +108,8 @@ maintained command docs.
 
 | Error                                              | Likely cause                                | Fix |
 |----------------------------------------------------|---------------------------------------------|-----|
-| `playwright-cli: command not found`                | Pack isn't installed on this host          | Tell the user to run havn-pack-browser's `setup.sh` |
-| `Browser closed unexpectedly` immediately on open  | Chromium sandbox conflict with the agent's namespace seccomp profile | Operator may need to enable Chromium sandbox syscalls in policy — see havn-pack-browser README "Future" section |
+| `playwright-cli: command not found`                | Pack isn't installed on this host          | Tell the user to run lanting-pack-browser's `setup.sh` |
+| `Browser closed unexpectedly` immediately on open  | Chromium sandbox conflict with the agent's namespace seccomp profile | Operator may need to enable Chromium sandbox syscalls in policy — see lanting-pack-browser README "Future" section |
 | `executable doesn't exist at .../chromium`         | `setup.sh`'s `playwright install chromium` step didn't finish | Re-run setup.sh with PLAYWRIGHT_BROWSERS_PATH unset |
 
 For everything else, the canonical SKILL.md's error table covers more.
